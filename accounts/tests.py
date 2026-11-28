@@ -56,3 +56,8 @@ class AuthFlowTests(APITestCase):
         res = self.client.get("/api/health/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data, {"status": "ok"})
+
+    def test_root_redirects_to_api_docs(self):
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res["Location"], "/api/docs/")

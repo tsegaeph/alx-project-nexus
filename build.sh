@@ -14,6 +14,7 @@ if [[ -n "${DJANGO_SUPERUSER_USERNAME:-}" && -n "${DJANGO_SUPERUSER_PASSWORD:-}"
 fi
 
 # Optional: load demo accounts and products (idempotent).
+# Demo data must never block a deploy, so a failure here only warns.
 if [[ "${SEED_DEMO:-False}" == "True" ]]; then
-  python manage.py seed_demo
+  python manage.py seed_demo || echo "WARNING: demo seeding failed (see error above); continuing deploy."
 fi
