@@ -53,7 +53,7 @@ function DetailSkeleton() {
         <Skeleton height={32} width="30%" />
         <Skeleton text width="100%" />
         <Skeleton text width="90%" />
-        <Skeleton height={50} width="100%" style={{ marginTop: 24 }} />
+        <Skeleton height={50} width="100%" className="pdp__skeleton-cta" />
       </div>
     </div>
   );

@@ -153,3 +153,8 @@ ul, ol { margin: 0; padding: 0; }
     scroll-behavior: auto !important;
   }
 }
+
+.delay-1 { animation-delay: 60ms; }
+.delay-2 { animation-delay: 120ms; }
+.delay-3 { animation-delay: 180ms; }
+.delay-4 { animation-delay: 240ms; }

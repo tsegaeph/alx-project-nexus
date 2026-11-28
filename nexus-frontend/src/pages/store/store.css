@@ -38,15 +38,6 @@
 .chip--removable { min-height: 30px; padding: 0 var(--space-3); background: var(--color-primary-soft); border-color: transparent; color: var(--color-primary-soft-text); }
 .chip--removable svg { width: 14px; height: 14px; }
 
-.link-btn {
-  border: 0;
-  background: none;
-  padding: var(--space-1) var(--space-2);
-  color: var(--color-primary);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-.link-btn:hover { text-decoration: underline; }
 
 .switch {
   display: inline-flex;
@@ -327,3 +318,4 @@
 .success-banner p { font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px; }
 .success-banner__icon { color: var(--color-success); }
 .success-banner__icon svg { width: 28px; height: 28px; animation: bump 600ms var(--ease-spring) 200ms both; }
+.pdp__skeleton-cta { margin-top: var(--space-6); }

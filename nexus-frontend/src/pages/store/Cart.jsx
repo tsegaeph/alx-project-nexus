@@ -104,7 +104,7 @@ function CartSkeleton() {
         {[0, 1].map((i) => (
           <div key={i} className="cart-line">
             <Skeleton className="cart-line__img" />
-            <div style={{ flex: 1 }}>
+            <div className="cart-line__info">
               <Skeleton text width="60%" />
               <Skeleton text width="30%" />
             </div>

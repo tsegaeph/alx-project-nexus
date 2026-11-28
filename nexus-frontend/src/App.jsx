@@ -7,8 +7,8 @@ import SellerLayout from "./components/layout/SellerLayout";
 import StoreLayout from "./components/layout/StoreLayout";
 
 // Route-level code splitting: customers never download the seller dashboard (and chart.js).
-const Landing = lazy(() => import("./pages/Landing"));
-const SignInSignUp = lazy(() => import("./pages/SignInSignUp"));
+const Landing = lazy(() => import("./pages/landing/Landing"));
+const Auth = lazy(() => import("./pages/auth/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Shop = lazy(() => import("./pages/store/Shop"));
 const ProductDetail = lazy(() => import("./pages/store/ProductDetail"));
@@ -36,12 +36,13 @@ export default function App() {
             <Route index element={<Landing />} />
             <Route path="shop" element={<Shop />} />
             <Route path="products/:id" element={<ProductDetail />} />
-            <Route path="auth" element={<SignInSignUp />} />
             <Route path="cart" element={customer(<Cart />)} />
             <Route path="orders" element={customer(<Orders />)} />
             {Styleguide && <Route path="styleguide" element={<Styleguide />} />}
             <Route path="*" element={<NotFound />} />
           </Route>
+
+          <Route path="auth" element={<Auth />} />
 
           <Route
             path="seller"
