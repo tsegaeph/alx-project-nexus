@@ -185,7 +185,7 @@ export default function SellerDashboard() {
         <StatCard index={1} icon={TrendingUp} label="Lifetime income"
           value={formatPrice(incomeData?.lifetime_total)} loading={income.loading} hint="From delivered orders" />
         <StatCard index={2} icon={ClipboardList} label="Orders to deliver" tone="warning"
-          value={pending.length} loading={orders.loading} hint={`${orderList.length} orders in total`} />
+          value={pending.length} loading={orders.loading} hint={`${orderList.length} order${orderList.length === 1 ? "" : "s"} in total`} />
         <StatCard index={3} icon={Package} label="Products" tone="accent"
           value={productList.length} loading={products.loading}
           hint={lowStock.length ? `${lowStock.length} low on stock` : "Stock levels healthy"} />
