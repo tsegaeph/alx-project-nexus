@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { toast } from "react-hot-toast";
 
 import Landing from "./pages/Landing";
@@ -16,6 +16,9 @@ import MyProducts from "./pages/seller/MyProducts";
 import AddProduct from "./pages/seller/AddProduct";
 import Categories from "./pages/seller/Categories";
 import SellerOrders from "./pages/seller/SellerOrders";
+
+// Dev-only design system preview (tree-shaken out of production builds)
+const Styleguide = import.meta.env.DEV ? lazy(() => import("./pages/dev/Styleguide")) : null;
 
 // Simple role-based route guards
 function ProtectedRoute({ children, role }) {
@@ -49,6 +52,9 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/auth" element={<SignInSignUp />} />
+      {Styleguide && (
+        <Route path="/styleguide" element={<Suspense fallback={null}><Styleguide /></Suspense>} />
+      )}
 
       {/* --- Customer Routes --- */}
       <Route path="/customer/dashboard" element={

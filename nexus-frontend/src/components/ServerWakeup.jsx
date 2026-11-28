@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
+import { RefreshCw, Server } from "lucide-react";
 import { API_URL } from "../api/axios";
+import Button from "./ui/Button";
 import "./ServerWakeup.css";
 
 // The API runs on Render's free plan, which sleeps after 15 minutes idle.
@@ -76,23 +78,34 @@ export default function ServerWakeup() {
 
   if (status === "checking" || status === "ready") return null;
 
+  const failed = status === "failed";
   return (
-    <div className="server-wakeup" role="status" aria-live="polite">
-      {status === "waking" ? (
-        <>
-          <span className="server-wakeup__spinner" aria-hidden="true" />
-          <span>
-            <strong>Waking up the server</strong>, this can take ~50s on the free plan
-            {elapsed > 0 && <span className="server-wakeup__elapsed"> · {elapsed}s</span>}
-          </span>
-        </>
+    <div className={`server-wakeup${failed ? " server-wakeup--failed" : ""}`} role="status" aria-live="polite">
+      <span className="server-wakeup__icon" aria-hidden="true">
+        <Server />
+      </span>
+      <span className="server-wakeup__text">
+        {failed ? (
+          <>
+            <span className="server-wakeup__title">The server isn&apos;t responding</span>
+            <span className="server-wakeup__sub">It may be restarting. Give it a moment and retry.</span>
+          </>
+        ) : (
+          <>
+            <span className="server-wakeup__title">Waking up the server…</span>
+            <span className="server-wakeup__sub">
+              Free hosting sleeps when idle, this can take ~50s
+              {elapsed > 0 && <span className="server-wakeup__elapsed"> · {elapsed}s</span>}
+            </span>
+          </>
+        )}
+      </span>
+      {failed ? (
+        <Button size="sm" variant="secondary" onClick={retry}>
+          <RefreshCw /> Retry
+        </Button>
       ) : (
-        <>
-          <span>The server isn't responding right now.</span>
-          <button type="button" className="server-wakeup__retry" onClick={retry}>
-            Try again
-          </button>
-        </>
+        <span className="server-wakeup__bar" aria-hidden="true" />
       )}
     </div>
   );
