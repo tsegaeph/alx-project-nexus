@@ -11,7 +11,7 @@ from drf_spectacular.views import (
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from accounts.views import LoginView, SignupView, UserMeView
+from accounts.views import GoogleLoginView, LoginView, SignupView, UserMeView
 from config.views import health
 from orders.views import CartViewSet, OrderViewSet
 from products.views import CategoryViewSet, ProductViewSet
@@ -30,6 +30,7 @@ urlpatterns = [
     path("api/", include(router.urls)),
     path("api/register/", SignupView.as_view(), name="register"),
     path("api/login/", LoginView.as_view(), name="login"),
+    path("api/auth/google/", GoogleLoginView.as_view(), name="google-login"),
     path("api/me/", UserMeView.as_view(), name="me"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

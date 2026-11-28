@@ -62,6 +62,7 @@
 - **Checkout** re-checks stock under a database lock, so two people can't buy the last item at the same time.
 - **Order history** with per-item delivery status.
 - *Add to cart* while signed out takes you to sign-in, then back to where you were, with the item added.
+- **Sign in with Google** (Google Identity Services): one click, new accounts get the role picked on the sign-up screen.
 
 ### For sellers
 - **Dashboard:** today's and lifetime income, orders to deliver, low-stock alerts, and a daily/weekly/monthly income chart.
@@ -83,7 +84,7 @@
 
 | Layer | Technology |
 | --- | --- |
-| **Backend** | Python 3.11, Django 5.2, Django REST Framework, SimpleJWT, django-filter, drf-spectacular (OpenAPI) |
+| **Backend** | Python 3.11, Django 5.2, Django REST Framework, SimpleJWT, google-auth, django-filter, drf-spectacular (OpenAPI) |
 | **Database** | PostgreSQL on [Neon](https://neon.tech) (SQLite locally) |
 | **Media storage** | [Cloudinary](https://cloudinary.com) via django-cloudinary-storage (local disk in development) |
 | **Static files** | WhiteNoise (compressed, cache-busted) |
@@ -107,6 +108,7 @@ flowchart LR
 
 - The **SPA** is static files on Vercel's CDN. It talks to the API using `VITE_BACKEND_URL`.
 - The **API** is stateless: JWT access and refresh tokens, with a refresh token rotated on each use. CORS is restricted to the frontend's origin.
+- **Google sign-in:** the browser gets an ID token from Google Identity Services; the API verifies its signature, audience and issuer with `google-auth`, then issues the same JWTs as a password login.
 - **Images** are uploaded through the API to Cloudinary, and the API returns absolute CDN URLs that the browser loads directly.
 - **Static admin assets** are served by WhiteNoise from the same Render service.
 
@@ -140,6 +142,7 @@ Interactive docs are at **`/api/docs/`** (Swagger UI) and **`/api/redoc/`**, gen
 | `GET` | `/api/health/` | Public | Liveness check (used for the wake-up ping) |
 | `POST` | `/api/register/` | Public | Create a customer or seller account |
 | `POST` | `/api/login/` | Public | Email + password → JWT access/refresh + user |
+| `POST` | `/api/auth/google/` | Public | Google ID token (+ optional `role`) → JWT access/refresh + user; creates the account on first sign-in |
 | `POST` | `/api/token/refresh/` | Public | Exchange a refresh token for a new access token |
 | `GET` | `/api/me/` | User | Current user profile |
 | `GET` | `/api/products/` | Public | List products. Filters: `search`, `category_name`, `min_price`, `max_price`, `in_stock`; ordering: `price`, `name`, `created_at`, `stock` |
@@ -205,6 +208,7 @@ Sign in with the demo accounts above, or create your own. In development, a desi
 | `ALLOWED_HOSTS` | ✅ | Comma-separated hostnames. Render's own hostname is added automatically. |
 | `DATABASE_URL` | ✅ | Neon connection string (`postgres://…?sslmode=require`). Falls back to SQLite if unset. |
 | `CLOUDINARY_URL` | ✅ | `cloudinary://<key>:<secret>@<cloud-name>`. Falls back to local disk if unset. |
+| `GOOGLE_CLIENT_ID` | | OAuth **Web** client ID from Google Cloud. Enables `POST /api/auth/google/` |
 | `CORS_ALLOWED_ORIGINS` | ✅ | Frontend origin(s), e.g. `https://your-app.vercel.app` |
 | `CSRF_TRUSTED_ORIGINS` | ✅ | Usually the same as above (needed for the Django admin) |
 | `CORS_ALLOWED_ORIGIN_REGEXES` | | Optional, e.g. to allow Vercel preview deployments |
@@ -216,6 +220,7 @@ Sign in with the demo accounts above, or create your own. In development, a desi
 | Variable | Description |
 | --- | --- |
 | `VITE_BACKEND_URL` | Base URL of the API, without `/api` or a trailing slash, e.g. `https://your-api.onrender.com` |
+| `VITE_GOOGLE_CLIENT_ID` | Same Google client ID; shows the "Sign in with Google" button when set |
 
 ---
 
@@ -227,7 +232,7 @@ python manage.py makemigrations --check --dry-run
 cd nexus-frontend && npm run lint && npm run build
 ```
 
-The 34 API tests cover authentication, role permissions, product ownership, image uploads and absolute URLs, stock validation and overselling, totals matching between cart and checkout, seller delivery and income, and the demo seeder.
+The 46 API tests cover authentication (including Google sign-in, with token verification mocked), role permissions, product ownership, image uploads and absolute URLs, stock validation and overselling, totals matching between cart and checkout, seller delivery and income, and the demo seeder.
 
 GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs all of the above, plus `manage.py check --deploy` with production settings, on every push and pull request.
 
@@ -243,10 +248,11 @@ The project is set up for free tiers: **Neon** (database), **Cloudinary** (image
    - New → **Blueprint** → select this repo. [`render.yaml`](render.yaml) defines the web service: free plan, `./build.sh`, gunicorn, health check at `/api/health/`.
    - Fill in the `sync: false` variables: `DATABASE_URL`, `CLOUDINARY_URL`, `ALLOWED_HOSTS`, plus `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` (your Vercel URL), and optionally the superuser variables.
    - [`build.sh`](build.sh) installs dependencies, runs `collectstatic` and `migrate`, and optionally creates the superuser and seeds demo data.
-4. **Vercel (frontend):**
+4. **Google sign-in (optional):** in Google Cloud, set up the OAuth consent screen and create an OAuth **Web application** client. Add your Vercel URL and `http://localhost:5173` as *Authorized JavaScript origins* (no redirect URIs needed). Put the client ID in Render (`GOOGLE_CLIENT_ID`) and Vercel (`VITE_GOOGLE_CLIENT_ID`).
+5. **Vercel (frontend):**
    - Import the repo with **Root Directory** set to `nexus-frontend`. Vite is auto-detected, and [`vercel.json`](nexus-frontend/vercel.json) handles SPA routing.
    - Set `VITE_BACKEND_URL` to the Render URL, then deploy.
-5. Put the Vercel URL into Render's `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`, and redeploy the API.
+6. Put the Vercel URL into Render's `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`, and redeploy the API.
 
 ---
 

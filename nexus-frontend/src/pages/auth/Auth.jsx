@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, ShoppingBag, Store } from "lucide-react";
+import GoogleButton from "../../components/auth/GoogleButton";
+import { GOOGLE_CLIENT_ID } from "../../components/auth/google-identity";
 import Logo from "../../components/layout/Logo";
 import { Button, Field, Input, ThemeToggle } from "../../components/ui";
 import { homeFor, useAuth } from "../../context/auth-context";
@@ -63,11 +65,12 @@ function RoleCard({ value, current, onSelect, icon: Icon, title, text }) {
 }
 
 export default function Auth() {
-  const { user, login, signup } = useAuth();
+  const { user, login, googleLogin, signup } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const mode = params.get("mode") === "signup" ? "signup" : "signin";
+  const isSignup = mode === "signup";
 
   const [form, setForm] = useState({
     email: "",
@@ -83,9 +86,9 @@ export default function Auth() {
   if (user && !submitting) return <Navigate to={homeFor(user)} replace />;
 
   const from = location.state?.from;
-  const goAfterLogin = (u) => {
+  const goAfterLogin = (u, { welcome = true } = {}) => {
     const target = from && !u.is_seller ? `${from.pathname}${from.search || ""}` : homeFor(u);
-    toast.success(`Welcome${u.full_name ? `, ${u.full_name.split(" ")[0]}` : ""}!`);
+    if (welcome) toast.success(`Welcome${u.full_name ? `, ${u.full_name.split(" ")[0]}` : ""}!`);
     navigate(target, { replace: true });
   };
 
@@ -137,6 +140,20 @@ export default function Auth() {
     }
   };
 
+  const googleSignIn = async (credential) => {
+    setSubmitting("google");
+    setFormError("");
+    try {
+      // The role only matters when this Google account is new to Nexus.
+      const { user: u, created } = await googleLogin(credential, isSignup ? form.role : "customer");
+      if (created) toast.success(u.is_seller ? "Your seller account is ready!" : "Your account is ready!");
+      goAfterLogin(u, { welcome: !created });
+    } catch (err) {
+      setFormError(getErrorMessage(err, "Google sign-in failed. Please try again."));
+      setSubmitting(null);
+    }
+  };
+
   const demoLogin = async (role) => {
     setSubmitting(role);
     try {
@@ -149,7 +166,6 @@ export default function Auth() {
   };
 
   const score = strength(form.password);
-  const isSignup = mode === "signup";
 
   return (
     <div className="auth">
@@ -196,15 +212,29 @@ export default function Auth() {
             </div>
           )}
 
+          {isSignup && (
+            <div className="role-cards" role="radiogroup" aria-label="I want to">
+              <RoleCard value="customer" current={form.role} onSelect={(role) => setForm((f) => ({ ...f, role }))}
+                icon={ShoppingBag} title="Shop" text="Browse and buy products" />
+              <RoleCard value="seller" current={form.role} onSelect={(role) => setForm((f) => ({ ...f, role }))}
+                icon={Store} title="Sell" text="Open a store, manage orders" />
+            </div>
+          )}
+
+          {GOOGLE_CLIENT_ID && (
+            <>
+              <GoogleButton
+                text={isSignup ? "signup_with" : "signin_with"}
+                onCredential={googleSignIn}
+                disabled={Boolean(submitting)}
+              />
+              <div className="auth__divider"><span>or with email</span></div>
+            </>
+          )}
+
           <form className="form-stack" onSubmit={submit} noValidate>
             {isSignup && (
               <>
-                <div className="role-cards" role="radiogroup" aria-label="I want to">
-                  <RoleCard value="customer" current={form.role} onSelect={(role) => setForm((f) => ({ ...f, role }))}
-                    icon={ShoppingBag} title="Shop" text="Browse and buy products" />
-                  <RoleCard value="seller" current={form.role} onSelect={(role) => setForm((f) => ({ ...f, role }))}
-                    icon={Store} title="Sell" text="Open a store, manage orders" />
-                </div>
                 <div className="form-grid">
                   <Field label="Full name" error={errors.full_name}>
                     <Input autoComplete="name" value={form.full_name} onChange={set("full_name")} placeholder="Abebe Kebede" />
@@ -253,6 +283,10 @@ export default function Auth() {
               <Store /> Demo seller
             </Button>
           </div>
+
+          <p className="auth__legal">
+            By continuing you agree to the <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy policy</Link>.
+          </p>
 
           <p className="auth__switch">
             {isSignup ? "Already have an account?" : "New to Nexus?"}{" "}

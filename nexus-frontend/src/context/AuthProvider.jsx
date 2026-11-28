@@ -71,6 +71,13 @@ export default function AuthProvider({ children }) {
     return res.data.user;
   }, []);
 
+  const googleLogin = useCallback(async (credential, role = "customer") => {
+    const res = await api.post("/auth/google/", { credential, role });
+    persist(res.data.user, res.data.access, res.data.refresh);
+    setUser(res.data.user);
+    return { user: res.data.user, created: Boolean(res.data.created) };
+  }, []);
+
   const signup = useCallback(
     async (data) => {
       await api.post("/register/", data);
@@ -86,10 +93,11 @@ export default function AuthProvider({ children }) {
       isSeller: Boolean(user?.is_seller),
       isCustomer: Boolean(user && !user.is_seller),
       login,
+      googleLogin,
       signup,
       logout,
     }),
-    [user, login, signup, logout]
+    [user, login, googleLogin, signup, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

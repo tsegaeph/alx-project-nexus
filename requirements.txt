@@ -13,17 +13,23 @@ gunicorn==23.0.0
 cloudinary==1.44.1
 django-cloudinary-storage==0.3.0
 pillow==12.0.0
+google-auth==2.62.2
 
 # Transitive
 asgiref==3.10.0
 attrs==25.4.0
+cffi==2.1.1
 certifi==2025.11.12
 charset-normalizer==3.4.4
+cryptography==50.0.2
 idna==3.11
 inflection==0.5.1
 jsonschema==4.25.1
 jsonschema-specifications==2025.9.1
 packaging==25.0
+pyasn1==0.6.5
+pyasn1-modules==0.4.2
+pycparser==3.12
 PyJWT==2.10.1
 PyYAML==6.0.3
 referencing==0.37.0

@@ -141,3 +141,4 @@
 .demo-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 @media (max-width: 380px) { .demo-buttons { grid-template-columns: 1fr; } }
 .auth__switch { text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+.auth__legal { text-align: center; font-size: var(--text-xs); color: var(--color-text-muted); }

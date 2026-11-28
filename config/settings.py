@@ -205,6 +205,9 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
 }
 
+# Google Identity Services (Sign in with Google). Leave empty to disable.
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(hours=2),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),

@@ -10,6 +10,8 @@ import StoreLayout from "./components/layout/StoreLayout";
 const Landing = lazy(() => import("./pages/landing/Landing"));
 const Auth = lazy(() => import("./pages/auth/Auth"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Privacy = lazy(() => import("./pages/legal/Legal").then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import("./pages/legal/Legal").then((m) => ({ default: m.Terms })));
 const Shop = lazy(() => import("./pages/store/Shop"));
 const ProductDetail = lazy(() => import("./pages/store/ProductDetail"));
 const Cart = lazy(() => import("./pages/store/Cart"));
@@ -36,6 +38,8 @@ export default function App() {
             <Route index element={<Landing />} />
             <Route path="shop" element={<Shop />} />
             <Route path="products/:id" element={<ProductDetail />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
             <Route path="cart" element={customer(<Cart />)} />
             <Route path="orders" element={customer(<Orders />)} />
             {Styleguide && <Route path="styleguide" element={<Styleguide />} />}

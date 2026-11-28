@@ -15,6 +15,12 @@ class UserSignupSerializer(serializers.ModelSerializer):
         model = User
         fields = ['username', 'email', 'password', 'full_name', 'role']
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
     def create(self, validated_data):
         role = validated_data.pop('role')
         password = validated_data.pop('password')

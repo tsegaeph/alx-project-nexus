@@ -15,6 +15,8 @@ export default function StoreFooter() {
           <a href="https://github.com/tsegaeph/alx-project-nexus" target="_blank" rel="noreferrer">
             Source code
           </a>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
         </nav>
       </div>
       <div className="container footer__bottom">

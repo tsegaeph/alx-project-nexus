@@ -1,0 +1,42 @@
+.google-btn { width: 100%; }
+
+.google-btn__frame {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+/* Our visible button. Hover/focus are driven by the frame because the pointer
+   and keyboard focus actually land on Google's invisible iframe on top. */
+.google-btn__face {
+  pointer-events: none;
+  gap: var(--space-3);
+  font-weight: var(--weight-semibold);
+}
+.google-btn__face svg { width: 18px; height: 18px; }
+.google-btn__frame:hover .google-btn__face {
+  background: var(--color-surface-2);
+  border-color: var(--color-text-faint);
+  box-shadow: var(--shadow-sm);
+}
+.google-btn__frame:focus-within .google-btn__face { box-shadow: var(--focus-ring); }
+.google-btn__frame:active .google-btn__face { transform: translateY(1px) scale(0.99); }
+
+/* Google's real button: stretched over ours and fully transparent. */
+.google-btn__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 0.001;
+}
+.google-btn__overlay > div,
+.google-btn__overlay iframe { width: 100% !important; }
+
+.google-btn__frame.is-inactive .google-btn__overlay { pointer-events: none; }
+.google-btn__frame.is-inactive .google-btn__face { opacity: 0.6; }
+
+.google-btn__error { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); text-align: center; }
