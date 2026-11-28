@@ -1,6 +1,5 @@
 from rest_framework import serializers
 from .models import Product, Category, ProductImage
-from cloudinary.uploader import upload as cloudinary_upload
 
 class CategorySerializer(serializers.ModelSerializer):
     owner = serializers.ReadOnlyField(source='owner.username')
@@ -45,6 +44,12 @@ class ProductSerializer(serializers.ModelSerializer):
             'main_image', 'images', 'uploaded_images',
             'created_at', 'seller_phone', 'shipping_fee', 'tax_rate'
         ]
+
+    def validate_category_id(self, category):
+        request = self.context.get("request")
+        if request and category.owner_id != request.user.id:
+            raise serializers.ValidationError("You can only use your own categories.")
+        return category
 
     def create(self, validated_data):
         uploaded_images = validated_data.pop("uploaded_images", [])

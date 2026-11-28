@@ -6,7 +6,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import OrderingFilter, SearchFilter
 
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Product.objects.select_related('category', 'owner').prefetch_related('images').all()
+    queryset = Product.objects.select_related('category', 'owner').prefetch_related('images').order_by('-created_at')
     serializer_class = ProductSerializer
     permission_classes = [IsSellerOrReadOnly]
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
@@ -49,8 +49,6 @@ class ProductViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return response.Response(serializer.data)
    
-    def get_serializer_context(self):
-        return {'request': self.request}
 
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.select_related('owner').all() 
@@ -59,7 +57,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         # Only show categories owned by the current user
-        return Category.objects.filter(owner=self.request.user).select_related('owner')
+        return Category.objects.filter(owner=self.request.user).select_related('owner').order_by('name')
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -82,6 +80,6 @@ class CategoryViewSet(viewsets.ModelViewSet):
                 'description': cat.description,
                 'icon': cat.icon if hasattr(cat, 'icon') else None,
                 'product_count': products_qs.count(),
-                'products': ProductSerializer(products_qs, many=True).data,
+                'products': ProductSerializer(products_qs, many=True, context=self.get_serializer_context()).data,
             })
         return response.Response(out)

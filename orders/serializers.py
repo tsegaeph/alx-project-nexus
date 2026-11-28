@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from .models import CartItem, Order, OrderItem
 from products.serializers import ProductSerializer
@@ -16,7 +19,7 @@ class CartItemSerializer(serializers.ModelSerializer):
         model = CartItem
         fields = ['id', 'product', 'product_id', 'quantity', 'price']
 
-    def get_price(self, obj):
+    def get_price(self, obj) -> Decimal:
         return obj.product.price
 
     def create(self, validated_data):
@@ -72,12 +75,13 @@ class SellerOrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ['id', 'customer_name', 'phone', 'address', 'items', 'total', 'status', 'created_at', 'total_items']
 
+    @extend_schema_field(SellerOrderItemSerializer(many=True))
     def get_items(self, obj):
         user = self.context['request'].user
         # Filter items in this order that belong to the logged-in seller
         seller_items = [item for item in obj.items.all() if item.product.owner == user]
-        return SellerOrderItemSerializer(seller_items, many=True).data
+        return SellerOrderItemSerializer(seller_items, many=True, context=self.context).data
 
-    def get_total_items(self, obj):
+    def get_total_items(self, obj) -> int:
         user = self.context['request'].user
         return sum(item.quantity for item in obj.items.all() if item.product.owner == user)

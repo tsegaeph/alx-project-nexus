@@ -1,21 +1,24 @@
-from rest_framework import viewsets, permissions, status
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Sum
+from django.db.models.functions import TruncDay, TruncMonth, TruncWeek
+from django.utils.timezone import now
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from decimal import Decimal
+
 from .models import CartItem, Order, OrderItem, SellerIncome
 from .serializers import CartItemSerializer, OrderSerializer, SellerOrderSerializer
-from django.db.models import Sum, F, DecimalField
-from django.db.models.functions import TruncDay, TruncWeek, TruncMonth
-from django.utils import timezone
-from django.utils.timezone import now
-from django.db.models import Sum 
 
 class CartViewSet(viewsets.ModelViewSet):
     serializer_class = CartItemSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return CartItem.objects.filter(customer=self.request.user).select_related('product')
+        if getattr(self, "swagger_fake_view", False):
+            return CartItem.objects.none()
+        return CartItem.objects.filter(customer=self.request.user).select_related('product').order_by('-added_at')
 
     def perform_create(self, serializer):
         serializer.save(customer=self.request.user)
@@ -31,23 +34,26 @@ class OrderViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Order.objects.none()
         user = self.request.user
 
         # If seller → return orders that include seller’s products
         if hasattr(user, "is_seller") and user.is_seller:
             return Order.objects.filter(
                 items__product__owner=user
-            ).distinct().prefetch_related('items__product', 'customer')
+            ).distinct().prefetch_related('items__product', 'customer').order_by('-created_at')
 
         # For normal customers → only their orders
         return Order.objects.filter(
             customer=user
-        ).prefetch_related('items__product')
+        ).prefetch_related('items__product').order_by('-created_at')
 
     
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         user = request.user
-        cart_items = CartItem.objects.filter(customer=user)
+        cart_items = CartItem.objects.filter(customer=user).select_related('product')
         if not cart_items.exists():
             return Response({'detail': 'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -91,7 +97,7 @@ class OrderViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'], url_path='my', serializer_class=SellerOrderSerializer)
     def my_orders(self, request):
         user = request.user
-        orders = Order.objects.filter(items__product__owner=user).distinct().prefetch_related('items__product', 'customer')
+        orders = Order.objects.filter(items__product__owner=user).distinct().prefetch_related('items__product', 'customer').order_by('-created_at')
         serializer = self.get_serializer(orders, many=True, context={'request': request})
         return Response(serializer.data)
 
