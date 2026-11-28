@@ -67,6 +67,8 @@ class CheckoutFlowTests(APITestCase):
         self.client.force_authenticate(self.seller)
         mine = self.client.get("/api/orders/my/")
         self.assertEqual([o["id"] for o in mine.data], [order_id])
+        self.assertEqual(Decimal(str(mine.data[0]["seller_total"])), Decimal("200.00"))
+        self.assertEqual(mine.data[0]["items"][0]["price"], "100.00")
 
         res = self.client.patch(f"/api/orders/{order_id}/mark_delivered/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
@@ -147,3 +149,10 @@ class CheckoutFlowTests(APITestCase):
         res = self.client.get("/api/cart/")
         self.assertIsInstance(res.data, list)
         self.assertEqual(len(res.data), 15)
+
+    def test_ordered_product_cannot_be_deleted(self):
+        self._checkout()
+        self.client.force_authenticate(self.seller)
+        res = self.client.delete(f"/api/products/{self.product.id}/")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertTrue(Product.objects.filter(id=self.product.id).exists())

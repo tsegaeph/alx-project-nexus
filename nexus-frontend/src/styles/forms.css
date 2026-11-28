@@ -1,4 +1,4 @@
-input, select, textarea {
+.glass-card :is(input, select, textarea) {
   background: rgba(34,50,110,0.15);
   border-radius: 12px;
   border: 1.8px solid #2342d8;
@@ -11,12 +11,12 @@ input, select, textarea {
   box-sizing: border-box;
 }
 
-input:focus, select:focus, textarea:focus {
+.glass-card :is(input, select, textarea):focus {
   border-color: #38bdf8;
   box-shadow: 0 0 8px #38bdf855;
 }
 
-label {
+.glass-card label {
   display: block;
   margin-bottom: 5px;
   color: #b8c1f0;

@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useId } from "react";
+import { Children, cloneElement, isValidElement, useId } from "react";
 import { AlertCircle } from "lucide-react";
 import { cx } from "../../lib/format";
 
@@ -16,19 +16,32 @@ export default function Field({ label, hint, error, required, optional, classNam
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
 
-  const control = isValidElement(children)
-    ? cloneElement(children, {
-        id: children.props.id || id,
-        "aria-describedby": describedBy,
-        "aria-invalid": error ? true : undefined,
-        required: required || children.props.required,
-      })
-    : children;
+  const controlProps = (el) => ({
+    id: el.props.id || id,
+    "aria-describedby": describedBy,
+    "aria-invalid": error ? true : undefined,
+    required: required || el.props.required,
+  });
+
+  // Support one wrapper level (e.g. <div className="input-group"><span/>…<Input/></div>):
+  // the id/aria props must land on the actual form control, not the wrapper.
+  let control = children;
+  if (isValidElement(children)) {
+    if (typeof children.type === "string" && children.type === "div") {
+      control = cloneElement(children, {
+        children: Children.map(children.props.children, (child) =>
+          isValidElement(child) && typeof child.type !== "string" ? cloneElement(child, controlProps(child)) : child
+        ),
+      });
+    } else {
+      control = cloneElement(children, controlProps(children));
+    }
+  }
 
   return (
     <div className={cx("field", className)}>
       {label && (
-        <label className="field__label" htmlFor={children?.props?.id || id}>
+        <label className="field__label" htmlFor={id}>
           {label}
           {required && <span className="field__required" aria-hidden="true">*</span>}
           {optional && <span className="field__optional">(optional)</span>}

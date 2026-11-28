@@ -28,6 +28,16 @@ class ProductViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
+    def destroy(self, request, *args, **kwargs):
+        product = self.get_object()
+        if product.orderitem_set.exists():
+            return response.Response(
+                {"detail": "This product has been ordered, so it can't be deleted. "
+                           "Set its stock to 0 to hide it from sale instead."},
+                status=400,
+            )
+        return super().destroy(request, *args, **kwargs)
+
     @extend_schema(
         parameters=[OpenApiParameter("dashboard_all", bool, description="Return all rows, unpaginated.")]
     )

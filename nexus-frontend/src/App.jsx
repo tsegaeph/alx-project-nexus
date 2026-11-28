@@ -15,10 +15,11 @@ const ProductDetail = lazy(() => import("./pages/store/ProductDetail"));
 const Cart = lazy(() => import("./pages/store/Cart"));
 const Orders = lazy(() => import("./pages/store/Orders"));
 const SellerDashboard = lazy(() => import("./pages/seller/Dashboard"));
-const MyProducts = lazy(() => import("./pages/seller/MyProducts"));
-const AddProduct = lazy(() => import("./pages/seller/AddProduct"));
+const SellerProducts = lazy(() => import("./pages/seller/Products"));
+const NewProduct = lazy(() => import("./pages/seller/ProductForm").then((m) => ({ default: m.NewProduct })));
+const EditProduct = lazy(() => import("./pages/seller/ProductForm").then((m) => ({ default: m.EditProduct })));
 const Categories = lazy(() => import("./pages/seller/Categories"));
-const SellerOrders = lazy(() => import("./pages/seller/SellerOrders"));
+const SellerOrders = lazy(() => import("./pages/seller/Orders"));
 
 // Dev-only design system preview (tree-shaken out of production builds)
 const Styleguide = import.meta.env.DEV ? lazy(() => import("./pages/dev/Styleguide")) : null;
@@ -52,8 +53,9 @@ export default function App() {
           >
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<SellerDashboard />} />
-            <Route path="products" element={<MyProducts />} />
-            <Route path="products/new" element={<AddProduct />} />
+            <Route path="products" element={<SellerProducts />} />
+            <Route path="products/new" element={<NewProduct />} />
+            <Route path="products/:id/edit" element={<EditProduct />} />
             <Route path="categories" element={<Categories />} />
             <Route path="orders" element={<SellerOrders />} />
           </Route>

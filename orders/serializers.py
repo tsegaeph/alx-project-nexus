@@ -84,17 +84,20 @@ class SellerOrderItemSerializer(serializers.ModelSerializer):
     delivered = serializers.BooleanField(read_only=True)
 
     class Meta:
-        model = OrderItem 
-        fields = ['id', 'product', 'quantity', 'delivered']
+        model = OrderItem
+        fields = ['id', 'product', 'quantity', 'price', 'delivered']
 
 class SellerOrderSerializer(serializers.ModelSerializer):
     items = serializers.SerializerMethodField()
     customer_name = serializers.CharField(source='customer.username', read_only=True)
+    customer_full_name = serializers.CharField(source='customer.full_name', read_only=True)
     total_items = serializers.SerializerMethodField()
+    seller_total = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
-        fields = ['id', 'customer_name', 'phone', 'address', 'items', 'total', 'status', 'created_at', 'total_items']
+        fields = ['id', 'customer_name', 'customer_full_name', 'phone', 'address', 'items', 'total',
+                  'seller_total', 'status', 'created_at', 'total_items']
 
     @extend_schema_field(SellerOrderItemSerializer(many=True))
     def get_items(self, obj):
@@ -106,3 +109,8 @@ class SellerOrderSerializer(serializers.ModelSerializer):
     def get_total_items(self, obj) -> int:
         user = self.context['request'].user
         return sum(item.quantity for item in obj.items.all() if item.product.owner == user)
+
+    def get_seller_total(self, obj) -> Decimal:
+        user = self.context['request'].user
+        return sum((item.price * item.quantity for item in obj.items.all() if item.product.owner_id == user.id),
+                   Decimal('0'))

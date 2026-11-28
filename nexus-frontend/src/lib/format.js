@@ -6,3 +6,6 @@ export const formatDate = (value, opts = { month: "short", day: "numeric", year:
   value ? new Date(value).toLocaleDateString(undefined, opts) : "";
 
 export const cx = (...classes) => classes.filter(Boolean).join(" ");
+
+export const formatDateTime = (value) =>
+  value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
