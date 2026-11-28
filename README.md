@@ -12,7 +12,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
 
-**[Live demo](https://YOUR-APP.vercel.app)** · **[API docs (Swagger)](https://nexus-api-flom.onrender.com/api/docs/)** · **[API base](https://nexus-api-flom.onrender.com/api/)**
+**[Live demo](https://nexuss-cyan.vercel.app)** · **[API docs (Swagger)](https://nexus-api-flom.onrender.com/api/docs/)** · **[API base](https://nexus-api-flom.onrender.com/api/)**
 
 </div>
 
