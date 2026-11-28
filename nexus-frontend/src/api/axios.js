@@ -2,8 +2,15 @@
 
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000";
+// VITE_BACKEND_URL is the only API setting (e.g. https://nexus-api.onrender.com).
+const BASE_URL = (import.meta.env.VITE_BACKEND_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const API_URL = `${BASE_URL}/api/`;
+
+if (import.meta.env.PROD && !import.meta.env.VITE_BACKEND_URL) {
+    console.warn("VITE_BACKEND_URL is not set; API calls will go to localhost.");
+}
+
+export { BASE_URL, API_URL };
 
 const api = axios.create({
     baseURL: API_URL,

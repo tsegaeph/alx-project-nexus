@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
-import { toast } from "react-hot-toast"; // optional, for better UI notifications
+import { toast } from "react-hot-toast";
 
 import Landing from "./pages/Landing";
 import SignInSignUp from "./pages/SignInSignUp";
@@ -30,12 +30,7 @@ export default function App() {
 
   useEffect(() => {
     const handleTokenExpired = () => {
-      // show notification
-      if (toast) {
-        toast.error("Your session expired. Please log in again.");
-      } else {
-        alert("Your session expired. Please log in again.");
-      }
+      toast.error("Your session expired. Please log in again.");
 
       // clear localStorage and redirect to login
       localStorage.clear();
