@@ -10,9 +10,10 @@ import StoreLayout from "./components/layout/StoreLayout";
 const Landing = lazy(() => import("./pages/Landing"));
 const SignInSignUp = lazy(() => import("./pages/SignInSignUp"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const Shop = lazy(() => import("./pages/customer/Dashboard"));
-const Cart = lazy(() => import("./pages/customer/Cart"));
-const Orders = lazy(() => import("./pages/customer/Profile"));
+const Shop = lazy(() => import("./pages/store/Shop"));
+const ProductDetail = lazy(() => import("./pages/store/ProductDetail"));
+const Cart = lazy(() => import("./pages/store/Cart"));
+const Orders = lazy(() => import("./pages/store/Orders"));
 const SellerDashboard = lazy(() => import("./pages/seller/Dashboard"));
 const MyProducts = lazy(() => import("./pages/seller/MyProducts"));
 const AddProduct = lazy(() => import("./pages/seller/AddProduct"));
@@ -33,6 +34,7 @@ export default function App() {
           <Route element={<StoreLayout />}>
             <Route index element={<Landing />} />
             <Route path="shop" element={<Shop />} />
+            <Route path="products/:id" element={<ProductDetail />} />
             <Route path="auth" element={<SignInSignUp />} />
             <Route path="cart" element={customer(<Cart />)} />
             <Route path="orders" element={customer(<Orders />)} />
