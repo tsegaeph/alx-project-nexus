@@ -1,5 +1,33 @@
 from rest_framework import serializers
-from .models import Product, Category, ProductImage
+
+from .models import Category, Product, ProductImage
+
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
+
+
+class AbsoluteImageField(serializers.ImageField):
+    """
+    Always return a full URL.
+
+    Cloudinary storage already returns absolute https URLs; local storage
+    returns /media/... which we expand with the request host when available.
+    """
+
+    def to_representation(self, value):
+        if not value:
+            return None
+        url = value.url
+        if url.startswith(("http://", "https://")):
+            return url
+        request = self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
+
+
+def validate_image_size(image):
+    if image and image.size > MAX_IMAGE_SIZE:
+        raise serializers.ValidationError("Image must be 5 MB or smaller.")
+    return image
+
 
 class CategorySerializer(serializers.ModelSerializer):
     owner = serializers.ReadOnlyField(source='owner.username')
@@ -9,7 +37,7 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ['id', 'owner', 'name', 'description', 'created_at']
 
 class ProductImageSerializer(serializers.ModelSerializer):
-    image = serializers.ImageField(use_url=True)  # Ensure URL is returned
+    image = AbsoluteImageField(read_only=True)
 
     class Meta:
         model = ProductImage
@@ -26,10 +54,11 @@ class ProductSerializer(serializers.ModelSerializer):
     )
     category = CategorySerializer(read_only=True)
 
+    main_image = AbsoluteImageField(required=False, allow_null=True, validators=[validate_image_size])
     images = ProductImageSerializer(many=True, read_only=True)
 
     uploaded_images = serializers.ListField(
-        child=serializers.ImageField(),
+        child=serializers.ImageField(validators=[validate_image_size]),
         write_only=True,
         required=False
     )
