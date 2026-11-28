@@ -5,6 +5,8 @@ import { Toaster } from "react-hot-toast";
 import App from "./App";
 import ServerWakeup from "./components/ServerWakeup";
 import ThemeProvider from "./theme/ThemeProvider";
+import AuthProvider from "./context/AuthProvider";
+import CartProvider from "./context/CartProvider";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/ui.css";
@@ -13,7 +15,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ThemeProvider>
       <BrowserRouter>
-        <App />
+        <AuthProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+        </AuthProvider>
         <ServerWakeup />
         <Toaster
           position="top-center"

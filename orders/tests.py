@@ -137,3 +137,13 @@ class CheckoutFlowTests(APITestCase):
             self.client.delete(f"/api/orders/{order_id}/").status_code,
             status.HTTP_405_METHOD_NOT_ALLOWED,
         )
+
+    def test_cart_is_not_paginated(self):
+        category = self.product.category
+        self.client.force_authenticate(self.customer)
+        for i in range(15):
+            p = Product.objects.create(owner=self.seller, category=category, name=f"P{i}", price=1, stock=1)
+            self.client.post("/api/cart/", {"product_id": p.id})
+        res = self.client.get("/api/cart/")
+        self.assertIsInstance(res.data, list)
+        self.assertEqual(len(res.data), 15)

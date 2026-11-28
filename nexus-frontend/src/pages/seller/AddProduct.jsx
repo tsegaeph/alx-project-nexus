@@ -1,4 +1,3 @@
-import SellerSidebar from "../../components/SellerSidebar";
 import NeonButton from "../../components/NeonButton";
 import "../../styles/theme.css";
 import "../../styles/glass.css";
@@ -157,8 +156,7 @@ export default function AddProduct() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
-      <SellerSidebar />
-      <main style={{ marginLeft: 250, padding: "3.2em 2em", width: "100%" }}>
+      <main style={{ padding: "3.2em 2em", width: "100%" }}>
         <h2 style={{ fontSize: "1.34em", marginBottom: "0.8em", color:"#92a4ce"}}>Add New Product</h2>
         <div style={{ color: "#b3ccf7", marginBottom: "2.1em", fontSize: "1em" }}>
           Create a new product listing for your store

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import CustomerNavbar from "../../components/CustomerNavbar";
 import "../../styles/glass.css";
 import "../../styles/theme.css";
 import axios from "../../api/axios";
@@ -27,7 +26,6 @@ export default function CustomerOrders() {
 
   return (
     <div>
-      <CustomerNavbar />
       <div className="container" style={{ padding: "2em 10em" , marginTop:"5em", }}>
         <h2 style={{ marginBottom: "1em", color: "#8cbcff", fontSize:"1.3em" }}>My Order History</h2>
 

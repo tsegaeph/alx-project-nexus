@@ -3,8 +3,8 @@ import "../styles/theme.css";
 import "../styles/glass.css";
 import "../styles/forms.css";
 import NeonButton from "../components/NeonButton";
-import axios from "../api/axios";
-import { useNavigate } from "react-router-dom";
+import { homeFor, useAuth } from "../context/auth-context";
+import { useLocation, useNavigate } from "react-router-dom";
 
 // Helper: password strength
 function getPasswordStrength(password) {
@@ -38,6 +38,8 @@ export default function SignInSignUp() {
   const [formErrors, setFormErrors] = useState([]);
   const [success, setSuccess] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, signup } = useAuth();
 
   function switchMode() {
     setMode(mode === "signin" ? "signup" : "signin");
@@ -67,39 +69,12 @@ export default function SignInSignUp() {
     setFormErrors([]);
 
     try {
-      let res;
-
-      if (mode === "signup") {
-        // --- REGISTER ---
-        res = await axios.post("/register/", form);
-        
-        // Show success message and switch to sign in
-        setSuccess("Account created successfully! Please sign in.");
-        setMode("signin");
-        return; 
-      } else {
-        // --- LOGIN ---
-        res = await axios.post("/login/", {
-          email: form.email,
-          password: form.password,
-        });
-
-        const accessToken = res.data.access;
-        const refreshToken = res.data.refresh;
-
-        if (!accessToken || !refreshToken) {
-          throw new Error("Tokens not returned from backend");
-        }
-
-        localStorage.setItem("token", accessToken);
-        localStorage.setItem("refresh_token", refreshToken);
-        
-        // Check if user object exists, otherwise default to customer
-        const isSeller = res.data.user?.is_seller;
-        localStorage.setItem("role", isSeller ? "seller" : "customer");
-
-        navigate(isSeller ? "/seller/dashboard" : "/customer/dashboard");
-      }
+      const user =
+        mode === "signup" ? await signup(form) : await login(form.email, form.password);
+      const from = location.state?.from;
+      const target =
+        from && !user.is_seller ? `${from.pathname}${from.search || ""}` : homeFor(user);
+      navigate(target, { replace: true });
     } catch (err) {
       console.error("Auth Error:", err);
       const data = err?.response?.data;

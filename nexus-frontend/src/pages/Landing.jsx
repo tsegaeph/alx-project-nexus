@@ -8,7 +8,6 @@ export default function Landing() {
   const nav = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false); // 🔑 State to control modal
 
-  const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
 
   return (
@@ -16,17 +15,6 @@ export default function Landing() {
       {/* Ambient Background Mesh */}
       <div className="bg-glow glow-1"></div>
       <div className="bg-glow glow-2"></div>
-
-      {/* Simple Navbar for Professional Look */}
-      <nav className="navbar">
-        <div className="brand-logo">NEXUS</div>
-        <div 
-          style={{ color: "#94a3b8", fontSize: "0.9rem", cursor: "pointer" }}
-          onClick={openModal} // 🔑 Open modal on click
-        >
-          About Us
-        </div>
-      </nav>
 
       <div className="hero-wrapper">
         {/* Left Side: Text & CTA */}

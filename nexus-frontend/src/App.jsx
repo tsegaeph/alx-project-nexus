@@ -1,104 +1,68 @@
-import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect } from "react";
-import { toast } from "react-hot-toast";
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import PageLoader from "./components/layout/PageLoader";
+import RequireRole from "./components/layout/RequireRole";
+import ScrollToTop from "./components/layout/ScrollToTop";
+import SellerLayout from "./components/layout/SellerLayout";
+import StoreLayout from "./components/layout/StoreLayout";
 
-import Landing from "./pages/Landing";
-import SignInSignUp from "./pages/SignInSignUp";
-
-// Customer Pages
-import CustomerDashboard from "./pages/customer/Dashboard";
-import Cart from "./pages/customer/Cart";
-import Profile from "./pages/customer/Profile";
-
-// Seller Pages
-import SellerDashboard from "./pages/seller/Dashboard";
-import MyProducts from "./pages/seller/MyProducts";
-import AddProduct from "./pages/seller/AddProduct";
-import Categories from "./pages/seller/Categories";
-import SellerOrders from "./pages/seller/SellerOrders";
+// Route-level code splitting: customers never download the seller dashboard (and chart.js).
+const Landing = lazy(() => import("./pages/Landing"));
+const SignInSignUp = lazy(() => import("./pages/SignInSignUp"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Shop = lazy(() => import("./pages/customer/Dashboard"));
+const Cart = lazy(() => import("./pages/customer/Cart"));
+const Orders = lazy(() => import("./pages/customer/Profile"));
+const SellerDashboard = lazy(() => import("./pages/seller/Dashboard"));
+const MyProducts = lazy(() => import("./pages/seller/MyProducts"));
+const AddProduct = lazy(() => import("./pages/seller/AddProduct"));
+const Categories = lazy(() => import("./pages/seller/Categories"));
+const SellerOrders = lazy(() => import("./pages/seller/SellerOrders"));
 
 // Dev-only design system preview (tree-shaken out of production builds)
 const Styleguide = import.meta.env.DEV ? lazy(() => import("./pages/dev/Styleguide")) : null;
 
-// Simple role-based route guards
-function ProtectedRoute({ children, role }) {
-  const storedRole = localStorage.getItem("role");
-  if (!storedRole) return <Navigate to="/auth" />;
-  if (role && storedRole !== role) return <Navigate to="/" />;
-  return children;
-}
+const customer = (el) => <RequireRole role="customer">{el}</RequireRole>;
 
 export default function App() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const handleTokenExpired = () => {
-      toast.error("Your session expired. Please log in again.");
-
-      // clear localStorage and redirect to login
-      localStorage.clear();
-      navigate("/auth");
-    };
-
-    // Listen to custom event dispatched by axios interceptor
-    window.addEventListener("token-expired", handleTokenExpired);
-
-    return () => {
-      window.removeEventListener("token-expired", handleTokenExpired);
-    };
-  }, [navigate]);
-
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/auth" element={<SignInSignUp />} />
-      {Styleguide && (
-        <Route path="/styleguide" element={<Suspense fallback={null}><Styleguide /></Suspense>} />
-      )}
+    <>
+      <ScrollToTop />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route element={<StoreLayout />}>
+            <Route index element={<Landing />} />
+            <Route path="shop" element={<Shop />} />
+            <Route path="auth" element={<SignInSignUp />} />
+            <Route path="cart" element={customer(<Cart />)} />
+            <Route path="orders" element={customer(<Orders />)} />
+            {Styleguide && <Route path="styleguide" element={<Styleguide />} />}
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
-      {/* --- Customer Routes --- */}
-      <Route path="/customer/dashboard" element={
-        <ProtectedRoute role="customer">
-          <CustomerDashboard />
-        </ProtectedRoute>
-      } />
-      <Route path="/customer/cart" element={
-        <ProtectedRoute role="customer">
-          <Cart />
-        </ProtectedRoute>
-      } />
-      <Route path="/customer/profile" element={
-        <ProtectedRoute role="customer">
-          <Profile />
-        </ProtectedRoute>
-      } />
+          <Route
+            path="seller"
+            element={
+              <RequireRole role="seller">
+                <SellerLayout />
+              </RequireRole>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<SellerDashboard />} />
+            <Route path="products" element={<MyProducts />} />
+            <Route path="products/new" element={<AddProduct />} />
+            <Route path="categories" element={<Categories />} />
+            <Route path="orders" element={<SellerOrders />} />
+          </Route>
 
-      {/* --- Seller Routes --- */}
-      <Route path="/seller/dashboard" element={
-        <ProtectedRoute role="seller">
-          <SellerDashboard />
-        </ProtectedRoute>
-      } />
-      <Route path="/seller/orders" element={
-        <ProtectedRoute role="seller">
-          <SellerOrders />
-        </ProtectedRoute>
-      } />
-      <Route path="/seller/products" element={
-        <ProtectedRoute role="seller">
-          <MyProducts />
-        </ProtectedRoute>
-      } />
-      <Route path="/seller/add-product" element={
-        <ProtectedRoute role="seller">
-          <AddProduct />
-        </ProtectedRoute>
-      } />
-      <Route path="/seller/categories" element={
-        <ProtectedRoute role="seller">
-          <Categories />
-        </ProtectedRoute>
-      } />
-    </Routes>
+          {/* Old URLs */}
+          <Route path="customer/dashboard" element={<Navigate to="/shop" replace />} />
+          <Route path="customer/cart" element={<Navigate to="/cart" replace />} />
+          <Route path="customer/profile" element={<Navigate to="/orders" replace />} />
+          <Route path="seller/add-product" element={<Navigate to="/seller/products/new" replace />} />
+        </Routes>
+      </Suspense>
+    </>
   );
 }

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import CustomerNavbar from "../../components/CustomerNavbar";
 import { useNavigate } from "react-router-dom";
 import "../../styles/glass.css";
 import "../../styles/theme.css";
@@ -26,7 +25,7 @@ export default function Cart() {
       const res = await axios.get("/cart/", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const items = res.data.results || [];
+      const items = Array.isArray(res.data) ? res.data : res.data.results || [];
       setCartItems(items);
 
       // Pre-fill phone from first item's seller_phone if available
@@ -108,7 +107,7 @@ export default function Cart() {
       setShowModal(false);
       window.dispatchEvent(new Event("cart_updated"));
       alert("Order placed successfully!");
-      navigate("/customer/profile");
+      navigate("/orders");
 
     } catch (err) {
       console.error("Failed to place order", err);
@@ -120,7 +119,6 @@ export default function Cart() {
 
   return (
     <div>
-      <CustomerNavbar />
 
       <div className="container" style={{ minHeight: "90vh", marginLeft: "7em" , marginTop: "7em"}}>
         <h3 style={{ margin: "2em 0 1em 0", fontSize: "1.3em", color: "#6fa6ec" }}>Shopping Cart</h3>

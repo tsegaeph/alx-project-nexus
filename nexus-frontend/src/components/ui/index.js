@@ -10,3 +10,4 @@ export { default as Skeleton } from "./Skeleton";
 export { default as Spinner } from "./Spinner";
 export { default as Stepper } from "./Stepper";
 export { default as ThemeToggle } from "./ThemeToggle";
+export { default as Menu } from "./Menu";

@@ -1,4 +1,3 @@
-import SellerSidebar from "../../components/SellerSidebar";
 import NeonButton from "../../components/NeonButton";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import "../../styles/theme.css";
@@ -71,9 +70,8 @@ export default function MyProducts() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
-      <SellerSidebar />
 
-      <main style={{ marginLeft: 250, padding: "3em 2em", width: "100%" }}>
+      <main style={{ padding: "3em 2em", width: "100%" }}>
         <h2 style={{ fontSize: "1.4em", marginBottom: "1.2em", color: "#b3ccf7" }}>My Products</h2>
 
         <div style={{ color: "#b3ccf7", marginBottom: "2em", fontSize: "1.05em" }}>

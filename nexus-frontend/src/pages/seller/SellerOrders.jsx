@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import SellerSidebar from "../../components/SellerSidebar";
 import "../../styles/glass.css";
 import "../../styles/theme.css";
 import "../../styles/neon-button.css";
@@ -42,8 +41,7 @@ export default function SellerOrders() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
-      <SellerSidebar />
-      <main style={{ marginLeft: 250, padding: "3em", width: "100%" }}>
+      <main style={{ padding: "3em", width: "100%" }}>
         <h2 style={{ marginBottom: "0.5em", color: "#8cbcff" }}>Incoming Orders</h2>
         <p style={{ color: "#8cbcff", marginBottom: "2em" }}>Manage orders containing your products</p>
 

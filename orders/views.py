@@ -18,6 +18,7 @@ from .serializers import CartItemSerializer, OrderSerializer, SellerOrderSeriali
 class CartViewSet(viewsets.ModelViewSet):
     serializer_class = CartItemSerializer
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None  # a cart is small and must always be returned whole
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):

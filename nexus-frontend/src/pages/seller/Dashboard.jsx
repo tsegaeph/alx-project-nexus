@@ -1,4 +1,3 @@
-import SellerSidebar from "../../components/SellerSidebar";
 import "../../styles/theme.css";
 import "../../styles/glass.css";
 import "../../styles/neon-button.css";
@@ -84,9 +83,8 @@ export default function SellerDashboard() {
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
       {/* Removed: openSellerSettingsModal prop */}
-      <SellerSidebar />
 
-      <main style={{ marginLeft: 250, padding: "2.5em 2em", width: "100%" }}>
+      <main style={{ padding: "2.5em 2em", width: "100%" }}>
         <h2 style={{ fontSize: "1.5rem", marginBottom: "0.4em", color:"#92a4ce"}}>Dashboard</h2>
         <div style={{ color: "#b3ccf7", marginBottom: "1.6em" }}>Store performance</div>
 

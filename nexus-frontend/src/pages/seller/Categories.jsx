@@ -1,5 +1,4 @@
 // src/pages/seller/Categories.jsx
-import SellerSidebar from "../../components/SellerSidebar";
 import NeonButton from "../../components/NeonButton";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import "../../styles/theme.css";
@@ -181,9 +180,8 @@ export default function Categories() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
-      <SellerSidebar />
 
-      <main style={{ marginLeft: 250, padding: "3.2em 2em", width: "100%" }}>
+      <main style={{ padding: "3.2em 2em", width: "100%" }}>
         <h2 style={{ fontSize: "1.29em", marginBottom: "1.2em", color:"#92a4ce" }}>
           Categories Management
         </h2>

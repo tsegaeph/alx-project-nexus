@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import CustomerNavbar from "../../components/CustomerNavbar";
+import { useSearchParams } from "react-router-dom";
+import { useCart } from "../../context/cart-context";
 import CategoryFilter from "../../components/CategoryFilter";
 import "../../styles/glass.css";
 import "../../styles/theme.css";
@@ -11,7 +12,9 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [cat, setCat] = useState("All");
   
-  const [currentSearchQuery, setCurrentSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const currentSearchQuery = searchParams.get("q") || "";
+  const { addItem } = useCart();
 
   // --- Modal State ---
   const [showModal, setShowModal] = useState(false);
@@ -22,13 +25,10 @@ export default function Dashboard() {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("token");
       
       // Use the current search query state for the API call
       // If currentSearchQuery is empty, the URL will be /products/?search=, which should return all products.
-      const res = await axios.get(`/products/?search=${currentSearchQuery}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await axios.get(`/products/?search=${encodeURIComponent(currentSearchQuery)}`);
       setProducts(res.data.results || []);
     } catch (err) {
       console.error("Failed to fetch products", err);
@@ -40,37 +40,11 @@ export default function Dashboard() {
 
   // 2. Updated useEffect: Runs on initial load (empty query) AND when the search query changes.
   useEffect(() => {
-    // 3. Add event listener to capture search from Navbar
-    const handleSearchTrigger = (e) => {
-        // The Navbar sends the search term via 'detail'
-        setCurrentSearchQuery(e.detail); 
-    };
-
-    window.addEventListener("search_trigger", handleSearchTrigger);
-    
-    // Fetch products based on the current search query state
     fetchProducts();
-    
-    return () => {
-        window.removeEventListener("search_trigger", handleSearchTrigger);
-    };
-    
+
   }, [currentSearchQuery]); // Dependency on search query ensures re-fetch on search
 
-  const handleAddToCart = async (product) => {
-    try {
-      const token = localStorage.getItem("token");
-      await axios.post(
-        "/cart/",
-        { product_id: product.id, quantity: 1 },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      window.dispatchEvent(new Event("cart_updated"));
-    } catch (err) {
-      console.error("Failed to add product to cart", err);
-      alert("Could not add to cart. Try again.");
-    }
-  };
+  const handleAddToCart = (product) => addItem(product);
 
   // --- Handle View Details Click ---
   const handleViewDetails = async (productId) => {
@@ -79,12 +53,9 @@ export default function Dashboard() {
     setSelectedProduct(null);
 
     try {
-      const token = localStorage.getItem("token");
 
       // Fetch product details including seller_phone
-      const res = await axios.get(`/products/${productId}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await axios.get(`/products/${productId}/`);
 
       const productData = res.data;
       setSelectedProduct(productData);
@@ -107,7 +78,6 @@ export default function Dashboard() {
 
   return (
     <div>
-      <CustomerNavbar />
 
       <div className="dashboard-content container">
         <h3 style={{ margin: "2em 0 0.7em 2em", color: "#8cbcff" }}>
