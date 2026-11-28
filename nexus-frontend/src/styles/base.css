@@ -42,10 +42,10 @@ h1, h2, h3, h4, h5, h6 {
 p { margin: 0; }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-link);
   text-decoration: none;
 }
-a:hover { color: var(--color-primary-hover); }
+a:hover { color: var(--color-link-hover); }
 
 img, svg, video { display: block; max-width: 100%; }
 img { height: auto; }
@@ -93,7 +93,7 @@ ul, ol { margin: 0; padding: 0; }
 
 .text-muted { color: var(--color-text-muted); }
 .text-gradient {
-  background: var(--gradient-brand);
+  background: var(--gradient-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
