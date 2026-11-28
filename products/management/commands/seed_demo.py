@@ -96,6 +96,7 @@ class Command(BaseCommand):
                 category=categories[item["category"]],
                 name=item["name"],
                 price=Decimal(item["price"]),
+                stock=item.get("stock", 10),
                 short_description=item.get("short_description", ""),
                 description=item.get("description", ""),
                 weight=Decimal(item["weight"]) if item.get("weight") else None,

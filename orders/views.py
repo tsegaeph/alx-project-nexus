@@ -1,14 +1,18 @@
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.db.models.functions import TruncDay, TruncMonth, TruncWeek
 from django.utils.timezone import now
-from rest_framework import permissions, status, viewsets
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from products.models import Product
+
 from .models import CartItem, Order, OrderItem, SellerIncome
+from .pricing import calculate_totals
 from .serializers import CartItemSerializer, OrderSerializer, SellerOrderSerializer
 
 class CartViewSet(viewsets.ModelViewSet):
@@ -22,6 +26,19 @@ class CartViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(customer=self.request.user)
+
+    @extend_schema(responses=inline_serializer('CartSummary', fields={
+        'subtotal': serializers.DecimalField(max_digits=12, decimal_places=2),
+        'shipping': serializers.DecimalField(max_digits=12, decimal_places=2),
+        'tax': serializers.DecimalField(max_digits=12, decimal_places=2),
+        'total': serializers.DecimalField(max_digits=12, decimal_places=2),
+        'item_count': serializers.IntegerField(),
+    }))
+    @action(detail=False, methods=['get'])
+    def summary(self, request):
+        """GET /api/cart/summary/ - the exact totals checkout will charge."""
+        items = self.get_queryset()
+        return Response(calculate_totals((ci.product, ci.quantity) for ci in items).as_dict())
 
     @action(detail=False, methods=['delete'])
     def clear(self, request):
@@ -50,49 +67,59 @@ class OrderViewSet(viewsets.ModelViewSet):
         ).prefetch_related('items__product').order_by('-created_at')
 
     
+    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+
+    def partial_update(self, request, *args, **kwargs):
+        return Response(status=status.HTTP_405_METHOD_NOT_ALLOWED)
+
     @transaction.atomic
     def create(self, request, *args, **kwargs):
         user = request.user
-        cart_items = CartItem.objects.filter(customer=user).select_related('product')
-        if not cart_items.exists():
-            return Response({'detail': 'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
-
-        phone = request.data.get('phone')
-        address = request.data.get('address')
+        phone = (request.data.get('phone') or '').strip()
+        address = (request.data.get('address') or '').strip()
         if not phone or not address:
-            return Response({'detail': 'Phone and address are required'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'Phone and address are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        subtotal = sum(ci.product.price * ci.quantity for ci in cart_items)
-        shipping = 0
-        tax = round(subtotal * Decimal('0.05'), 2)
-        total = subtotal + shipping + tax
+        cart_items = list(CartItem.objects.filter(customer=user).select_related('product'))
+        if not cart_items:
+            return Response({'detail': 'Your cart is empty.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Lock the products so two checkouts can't oversell the same stock.
+        products = {
+            p.id: p
+            for p in Product.objects.select_for_update().filter(id__in=[ci.product_id for ci in cart_items])
+        }
+        problems = [
+            f"Only {products[ci.product_id].stock} of {products[ci.product_id].name} left."
+            if products[ci.product_id].stock > 0
+            else f"{products[ci.product_id].name} is out of stock."
+            for ci in cart_items
+            if ci.quantity > products[ci.product_id].stock
+        ]
+        if problems:
+            return Response({'detail': ' '.join(problems)}, status=status.HTTP_409_CONFLICT)
+
+        totals = calculate_totals((products[ci.product_id], ci.quantity) for ci in cart_items)
         order = Order.objects.create(
             customer=user,
             phone=phone,
             address=address,
-            subtotal=subtotal,
-            shipping=shipping,
-            tax=tax,
-            total=total
+            subtotal=totals.subtotal,
+            shipping=totals.shipping,
+            tax=totals.tax,
+            total=totals.total,
         )
-
-        # ✔ Create actual OrderItem rows
+        OrderItem.objects.bulk_create(
+            OrderItem(order=order, product=products[ci.product_id], quantity=ci.quantity,
+                      price=products[ci.product_id].price)
+            for ci in cart_items
+        )
         for ci in cart_items:
-            OrderItem.objects.create(
-                order=order,
-                product=ci.product,
-                quantity=ci.quantity,
-                price=ci.product.price
-            )
+            Product.objects.filter(id=ci.product_id).update(stock=F('stock') - ci.quantity)
 
-        # ✔ Clear cart after creating order
-        cart_items.delete()
+        CartItem.objects.filter(customer=user).delete()
+        return Response(self.get_serializer(order).data, status=status.HTTP_201_CREATED)
 
-        serializer = self.get_serializer(order)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-    
     # Seller-facing orders: list orders that contain seller's products
     @action(detail=False, methods=['get'], url_path='my', serializer_class=SellerOrderSerializer)
     def my_orders(self, request):
@@ -117,7 +144,7 @@ class OrderViewSet(viewsets.ModelViewSet):
         seller_items.update(delivered=True)
 
         # Compute income for this seller
-        seller_amount = sum(ci.product.price * ci.quantity for ci in seller_items)
+        seller_amount = sum(item.price * item.quantity for item in seller_items)
         
         # ✅ FIX: This SellerIncome creation correctly records income upon delivery
         SellerIncome.objects.get_or_create(

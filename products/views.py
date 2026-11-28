@@ -1,85 +1,110 @@
-from rest_framework import viewsets, permissions, decorators, response
-from .models import Product, Category
-from .serializers import ProductSerializer, CategorySerializer
-from .permissions import IsSellerOrReadOnly
+from django.db.models import Count, Min
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import decorators, permissions, response, serializers, viewsets
 from rest_framework.filters import OrderingFilter, SearchFilter
 
+from .filters import ProductFilter
+from .models import Category, Product
+from .permissions import IsSellerOrReadOnly
+from .serializers import CategorySerializer, ProductSerializer
+
+
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Product.objects.select_related('category', 'owner').prefetch_related('images').order_by('-created_at')
+    """Public catalogue; sellers manage their own products."""
+
+    queryset = (
+        Product.objects.select_related("category", "owner")
+        .prefetch_related("images")
+        .order_by("-created_at")
+    )
     serializer_class = ProductSerializer
     permission_classes = [IsSellerOrReadOnly]
     filter_backends = [DjangoFilterBackend, OrderingFilter, SearchFilter]
-    filterset_fields = ['category']
-    ordering_fields = ['price', 'name', 'created_at']
-    search_fields = ['name', 'short_description', 'description']
+    filterset_class = ProductFilter
+    ordering_fields = ["price", "name", "created_at", "stock"]
+    search_fields = ["name", "short_description", "description", "category__name"]
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
-    # Custom action: GET /api/products/my/
-    @decorators.action(detail=False, methods=['get'], url_path='my', permission_classes=[permissions.IsAuthenticated])
+    @extend_schema(
+        parameters=[OpenApiParameter("dashboard_all", bool, description="Return all rows, unpaginated.")]
+    )
+    @decorators.action(
+        detail=False, methods=["get"], url_path="my", permission_classes=[permissions.IsAuthenticated]
+    )
     def my_products(self, request):
-        # Start with the queryset filtered by the current seller
-        queryset = self.get_queryset().filter(owner=request.user)
-        
-        # 🔑 FIX: MANUALLY APPLY SEARCH FILTER TO THE CUSTOM ACTION
-        # Instantiate the SearchFilter
-        search_filter = SearchFilter()
-        
-        # Apply the search filter using the configured search_fields from the ViewSet
-        queryset = search_filter.filter_queryset(request, queryset, self)
-        
-        # NOTE: If you also want sorting/ordering applied, you would include it here:
-        # ordering_filter = OrderingFilter()
-        # queryset = ordering_filter.filter_queryset(request, queryset, self)
+        """GET /api/products/my/ - the current seller's products (search/filter/order supported)."""
+        queryset = self.filter_queryset(self.get_queryset().filter(owner=request.user))
 
+        if request.query_params.get("dashboard_all", "false").lower() == "true":
+            return response.Response(self.get_serializer(queryset, many=True).data)
 
-        if request.query_params.get('dashboard_all', 'false').lower() == 'true':
-            # Skip pagination for the dashboard count
-            serializer = self.get_serializer(queryset, many=True)
-            return response.Response(serializer.data)
-
-        # Standard Pagination Logic (required for product listing page)
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-            
-        serializer = self.get_serializer(queryset, many=True)
-        return response.Response(serializer.data)
-   
+            return self.get_paginated_response(self.get_serializer(page, many=True).data)
+        return response.Response(self.get_serializer(queryset, many=True).data)
+
 
 class CategoryViewSet(viewsets.ModelViewSet):
-    queryset = Category.objects.select_related('owner').all() 
+    """Sellers manage their own categories. /public/ lists storefront categories."""
+
     serializer_class = CategorySerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        # Only show categories owned by the current user
-        return Category.objects.filter(owner=self.request.user).select_related('owner').order_by('name')
+        if getattr(self, "swagger_fake_view", False):
+            return Category.objects.none()
+        return (
+            Category.objects.filter(owner=self.request.user)
+            .select_related("owner")
+            .annotate(product_count=Count("products"))
+            .order_by("name")
+        )
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
-    # Custom action: GET /api/categories/my/
-    @decorators.action(detail=False, methods=['get'], url_path='my', permission_classes=[permissions.IsAuthenticated])
-    def my_categories(self, request):
-        queryset = self.get_queryset() 
-        
-        if request.query_params.get('dashboard_all', 'false').lower() == 'true':
-            serializer = self.get_serializer(queryset, many=True)
-            return response.Response(serializer.data)
+    def destroy(self, request, *args, **kwargs):
+        category = self.get_object()
+        if category.products.exists():
+            return response.Response(
+                {"detail": "Move or delete the products in this category first."}, status=400
+            )
+        return super().destroy(request, *args, **kwargs)
 
-        out = []
-        for cat in queryset:
-            products_qs = Product.objects.filter(category=cat)
-            out.append({
-                'id': cat.id,
-                'name': cat.name,
-                'description': cat.description,
-                'icon': cat.icon if hasattr(cat, 'icon') else None,
-                'product_count': products_qs.count(),
-                'products': ProductSerializer(products_qs, many=True, context=self.get_serializer_context()).data,
-            })
-        return response.Response(out)
+    @decorators.action(
+        detail=False, methods=["get"], url_path="my", permission_classes=[permissions.IsAuthenticated]
+    )
+    def my_categories(self, request):
+        """GET /api/categories/my/ - all of the seller's categories with product counts, unpaginated."""
+        return response.Response(self.get_serializer(self.get_queryset(), many=True).data)
+
+    @extend_schema(
+        responses=inline_serializer(
+            "PublicCategory",
+            fields={
+                "name": serializers.CharField(),
+                "icon": serializers.CharField(allow_null=True),
+                "product_count": serializers.IntegerField(),
+            },
+            many=True,
+        )
+    )
+    @decorators.action(
+        detail=False,
+        methods=["get"],
+        url_path="public",
+        permission_classes=[permissions.AllowAny],
+        authentication_classes=[],
+    )
+    def public(self, request):
+        """GET /api/categories/public/ - category names that have products, merged across sellers."""
+        rows = (
+            Category.objects.filter(products__isnull=False)
+            .values("name")
+            .annotate(product_count=Count("products"), icon=Min("icon"))
+            .order_by("name")
+        )
+        return response.Response(list(rows))

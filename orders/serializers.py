@@ -18,9 +18,30 @@ class CartItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = CartItem
         fields = ['id', 'product', 'product_id', 'quantity', 'price']
+        extra_kwargs = {'quantity': {'min_value': 1}}
 
     def get_price(self, obj) -> Decimal:
         return obj.product.price
+
+    def validate(self, attrs):
+        product = attrs.get('product') or (self.instance and self.instance.product)
+        quantity = attrs.get('quantity', 1 if not self.instance else self.instance.quantity)
+        if not self.instance:
+            # Adding to an existing line increases its quantity.
+            existing = CartItem.objects.filter(
+                customer=self.context['request'].user, product=product
+            ).first()
+            if existing:
+                quantity += existing.quantity
+        if product.owner_id == self.context['request'].user.id:
+            raise serializers.ValidationError({'product_id': "You can't buy your own product."})
+        if product.stock <= 0:
+            raise serializers.ValidationError({'quantity': f'{product.name} is out of stock.'})
+        if quantity > product.stock:
+            raise serializers.ValidationError(
+                {'quantity': f'Only {product.stock} of {product.name} left in stock.'}
+            )
+        return attrs
 
     def create(self, validated_data):
         customer = self.context['request'].user

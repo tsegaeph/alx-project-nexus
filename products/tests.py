@@ -44,6 +44,7 @@ class ProductApiTests(APITestCase):
         data = {
             "name": "Speaker",
             "price": "49.99",
+            "stock": 8,
             "category_id": self.category.id,
             "main_image": make_image(),
             "uploaded_images": [make_image("a.jpg"), make_image("b.jpg")],
@@ -93,6 +94,62 @@ class ProductApiTests(APITestCase):
         res = self.client.get("/api/categories/")
         names = [c["name"] for c in res.data["results"]]
         self.assertEqual(names, ["Audio"])
+
+
+    def test_product_without_main_image_is_rejected(self):
+        self.client.force_authenticate(self.seller)
+        payload = self._payload()
+        payload.pop("main_image")
+        res = self.client.post("/api/products/", payload, format="multipart")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("main_image", res.data)
+
+    def test_seller_can_edit_product_and_manage_gallery(self):
+        self.client.force_authenticate(self.seller)
+        created = self.client.post("/api/products/", self._payload(), format="multipart").data
+        first_image_id = created["images"][0]["id"]
+
+        res = self.client.patch(
+            f"/api/products/{created['id']}/",
+            {"price": "59.00", "stock": 0, "remove_image_ids": [first_image_id],
+             "uploaded_images": [make_image("c.jpg")]},
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK, res.data)
+        self.assertEqual(res.data["price"], "59.00")
+        self.assertFalse(res.data["in_stock"])
+        ids = [img["id"] for img in res.data["images"]]
+        self.assertEqual(len(ids), 2)
+        self.assertNotIn(first_image_id, ids)
+
+    def test_filter_by_category_name_and_stock(self):
+        Product.objects.create(owner=self.seller, category=self.category, name="A", price=1, stock=3)
+        Product.objects.create(owner=self.other_seller, category=self.foreign_category, name="B", price=1)
+        res = self.client.get("/api/products/?category_name=audio&in_stock=true")
+        self.assertEqual([p["name"] for p in res.data["results"]], ["A"])
+
+    def test_public_categories_merge_names_and_skip_empty(self):
+        audio2 = Category.objects.create(owner=self.other_seller, name="Audio")
+        Category.objects.create(owner=self.seller, name="Empty")
+        Product.objects.create(owner=self.seller, category=self.category, name="A", price=1)
+        Product.objects.create(owner=self.other_seller, category=audio2, name="B", price=1)
+        res = self.client.get("/api/categories/public/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data, [{"name": "Audio", "product_count": 2, "icon": None}])
+
+    def test_category_icon_is_saved_and_duplicates_rejected(self):
+        self.client.force_authenticate(self.seller)
+        res = self.client.post("/api/categories/", {"name": "Books", "icon": "📚"})
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED, res.data)
+        self.assertEqual(res.data["icon"], "📚")
+        dup = self.client.post("/api/categories/", {"name": "books"})
+        self.assertEqual(dup.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_cannot_delete_category_with_products(self):
+        Product.objects.create(owner=self.seller, category=self.category, name="A", price=1)
+        self.client.force_authenticate(self.seller)
+        res = self.client.delete(f"/api/categories/{self.category.id}/")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
 
 @override_settings(MEDIA_ROOT=MEDIA_ROOT)

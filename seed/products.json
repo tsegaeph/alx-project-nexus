@@ -1,7 +1,15 @@
 {
   "categories": [
-    {"name": "Electronics", "icon": "💻", "description": "Laptops, audio and everyday tech."},
-    {"name": "Apparel", "icon": "👕", "description": "Knitwear and wardrobe essentials."}
+    {
+      "name": "Electronics",
+      "icon": "💻",
+      "description": "Laptops, audio and everyday tech."
+    },
+    {
+      "name": "Apparel",
+      "icon": "👕",
+      "description": "Knitwear and wardrobe essentials."
+    }
   ],
   "products": [
     {
@@ -15,7 +23,12 @@
       "shipping_fee": "0.00",
       "tax_rate": "5.00",
       "main_image": "headphones-main.jpg",
-      "gallery": ["headphones-1.jpg", "headphones-2.jpg", "headphones-3.jpg"]
+      "gallery": [
+        "headphones-1.jpg",
+        "headphones-2.jpg",
+        "headphones-3.jpg"
+      ],
+      "stock": 24
     },
     {
       "name": "14\" Pro Laptop",
@@ -28,7 +41,12 @@
       "shipping_fee": "15.00",
       "tax_rate": "5.00",
       "main_image": "macbook-main.jpg",
-      "gallery": ["macbook-1.jpg", "macbook-2.jpg", "macbook-3.jpg"]
+      "gallery": [
+        "macbook-1.jpg",
+        "macbook-2.jpg",
+        "macbook-3.jpg"
+      ],
+      "stock": 6
     },
     {
       "name": "Merino Knit Polo Sweater",
@@ -41,7 +59,12 @@
       "shipping_fee": "5.00",
       "tax_rate": "5.00",
       "main_image": "hoodie-main.jpg",
-      "gallery": ["hoodie-1.jpg", "hoodie-2.jpg", "hoodie-3.jpg"]
+      "gallery": [
+        "hoodie-1.jpg",
+        "hoodie-2.jpg",
+        "hoodie-3.jpg"
+      ],
+      "stock": 40
     }
   ]
 }
