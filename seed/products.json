@@ -1,0 +1,47 @@
+{
+  "categories": [
+    {"name": "Electronics", "icon": "💻", "description": "Laptops, audio and everyday tech."},
+    {"name": "Apparel", "icon": "👕", "description": "Knitwear and wardrobe essentials."}
+  ],
+  "products": [
+    {
+      "name": "Wireless Noise-Cancelling Headphones",
+      "category": "Electronics",
+      "price": "279.00",
+      "short_description": "Over-ear, 30-hour battery, adaptive noise cancelling.",
+      "description": "Industry-leading noise cancelling with dual processors, 30 hours of battery life and quick charging (3 minutes for 3 hours of playback). Soft memory-foam ear cushions keep long listening sessions comfortable, and touch controls on the ear cup handle volume, tracks and calls.",
+      "weight": "0.25",
+      "dimensions": "20 x 17 x 8 cm",
+      "shipping_fee": "0.00",
+      "tax_rate": "5.00",
+      "main_image": "headphones-main.jpg",
+      "gallery": ["headphones-1.jpg", "headphones-2.jpg", "headphones-3.jpg"]
+    },
+    {
+      "name": "14\" Pro Laptop",
+      "category": "Electronics",
+      "price": "1499.00",
+      "short_description": "Aluminium unibody, all-day battery, backlit keyboard.",
+      "description": "A thin aluminium laptop built for creative work: a sharp 14-inch display, a backlit keyboard, a large glass trackpad and battery life that lasts a full working day. Ships with 16 GB memory and 512 GB of fast SSD storage.",
+      "weight": "1.60",
+      "dimensions": "31 x 22 x 1.6 cm",
+      "shipping_fee": "15.00",
+      "tax_rate": "5.00",
+      "main_image": "macbook-main.jpg",
+      "gallery": ["macbook-1.jpg", "macbook-2.jpg", "macbook-3.jpg"]
+    },
+    {
+      "name": "Merino Knit Polo Sweater",
+      "category": "Apparel",
+      "price": "89.00",
+      "short_description": "Soft merino blend, three-button placket, ribbed hems.",
+      "description": "A relaxed long-sleeve polo knitted from a soft merino wool blend. Three-button placket, ribbed cuffs and hem, and a structured collar that works over a t-shirt or under a coat. Machine-washable on a wool cycle.",
+      "weight": "0.40",
+      "dimensions": "Regular fit",
+      "shipping_fee": "5.00",
+      "tax_rate": "5.00",
+      "main_image": "hoodie-main.jpg",
+      "gallery": ["hoodie-1.jpg", "hoodie-2.jpg", "hoodie-3.jpg"]
+    }
+  ]
+}
