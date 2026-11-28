@@ -35,7 +35,7 @@ export default function SellerOrders() {
         headers: { Authorization: `Bearer ${token}` },
       });
       fetchOrders(); // Refresh list
-    } catch (err) {
+    } catch {
       alert("Failed to update status");
     }
   };

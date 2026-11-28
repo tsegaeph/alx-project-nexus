@@ -110,7 +110,6 @@ export default function SignInSignUp() {
       // which should be displayed in the 'formErrors' list.
       if (typeof data === "object" && data !== null) {
         let collectedErrors = [];
-        let hasSpecificError = false;
 
         // Loop through every key in the error response (e.g., "username": ["Error msg"])
         Object.keys(data).forEach((field) => {
@@ -128,13 +127,11 @@ export default function SignInSignUp() {
             } else {
                  collectedErrors.push(...errorValue);
             }
-            hasSpecificError = true;
 
           } else if (typeof errorValue === "string") {
             // It's a single string, e.g., "Invalid credentials"
             // This is often for login failures (detail) or non-field errors
             setError(errorValue);
-            hasSpecificError = true;
           }
         });
 

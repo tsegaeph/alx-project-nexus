@@ -5,37 +5,25 @@ import './CustomerNavbar.css';
 
 export default function CustomerNavbar() {
   const [cartCount, setCartCount] = useState(0);
-  const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  // Sync input with URL on load (so text stays after refresh)
-  useEffect(() => {
-    const query = searchParams.get("search");
-    if (query) setSearchTerm(query);
-  }, [searchParams]);
-
-  const fetchCartCount = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-      
-      const res = await axios.get("/cart/", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      // Sum up quantities
-      const count = res.data.results.reduce(
-        (sum, item) => sum + (item.quantity || 1),
-        0
-      );
-      setCartCount(count);
-    } catch (err) {
-      console.error("Failed to fetch cart count", err);
-      setCartCount(0);
-    }
-  };
+  // Initialise from the URL so the text stays after a refresh
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
 
   useEffect(() => {
+    const fetchCartCount = () => {
+      if (!localStorage.getItem("token")) return;
+      axios
+        .get("/cart/")
+        .then((res) => {
+          const count = res.data.results.reduce((sum, item) => sum + (item.quantity || 1), 0);
+          setCartCount(count);
+        })
+        .catch((err) => {
+          console.error("Failed to fetch cart count", err);
+          setCartCount(0);
+        });
+    };
     fetchCartCount();
     const handler = () => fetchCartCount();
     window.addEventListener("cart_updated", handler);

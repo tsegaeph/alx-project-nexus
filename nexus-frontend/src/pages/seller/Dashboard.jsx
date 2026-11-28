@@ -30,7 +30,6 @@ export default function SellerDashboard() {
   const [range, setRange] = useState('monthly'); // 'daily' | 'weekly' | 'monthly'
   const [labels, setLabels] = useState([]);
   const [values, setValues] = useState([]);
-  const [total, setTotal] = useState(0);
   const [lifetimeTotal, setLifetimeTotal] = useState(0);
   const [todayIncome, setTodayIncome] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -48,14 +47,12 @@ export default function SellerDashboard() {
       const data = res.data || { labels: [], values: [], total: 0, lifetime_total: 0, today: 0 };
       setLabels(data.labels || []);
       setValues(data.values || []);
-      setTotal(data.total || 0);
       setLifetimeTotal(data.lifetime_total || 0);
       setTodayIncome(data.today || 0);
     } catch (err) {
       console.error('Failed to fetch income data', err);
       setLabels([]);
       setValues([]);
-      setTotal(0);
       setLifetimeTotal(0);
       setTodayIncome(0);
     } finally {
